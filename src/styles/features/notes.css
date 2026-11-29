@@ -853,13 +853,3 @@ body[data-mode="dark"] #content .notes-new-messages {
     border-radius: 22px !important;
   }
 }
-
-
-/* Keep the centred photo-removal control aligned with a stable preview image. */
-#content .chat-photo-preview-item img {
-  animation: none !important;
-  transition: transform .2s ease;
-}
-#content .chat-photo-preview-item:hover img {
-  transform: scale(1.035);
-}

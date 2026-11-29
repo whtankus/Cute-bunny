@@ -23,6 +23,9 @@
         const setInterval = (f, t) => { const id = window.setInterval(f, t); _ints.push(id); return id; };
         const addEventListener = (t, f, o) => { window.addEventListener(t, f, o); _lis.push([t, f, o]); };
         const requestAnimationFrame = f => _dead ? 0 : window.requestAnimationFrame(f);
+        // Reactive view box: the scene is drawn in a 420-wide world whose bottom edge is fixed at y=390.
+        // The visible height follows the frame's real shape, so a taller frame simply shows more room above.
+        const VB = { x: 90, y: 70, w: 420, h: 320 };
         let _vis = true;
         const _obs = [];
         const sceneActive = () => !_dead && !document.hidden && ROOT.isConnected &&
@@ -92,13 +95,13 @@
             ORB = {
                 x: 258, y: 155, w: 84, h: 80, r: 11
             };
-            return `<clipPath id="wc"><rect x="258" y="155" width="84" height="80" rx="8"/></clipPath><rect x="252" y="149" width="96" height="92" rx="12" fill="#fff" stroke="#e8c6d4" stroke-width="4"/><g clip-path="url(#wc)"><rect x="258" y="155" width="84" height="80" fill="url(#sk)"/>${stars(258, 155, 84, 80, 9)}<g id="orb"><circle r="22" opacity=".25"/><circle r="11"/></g>${cloud(285, 185, .8)}${cloud(325, 205, .7)}</g><path d="M300 155V235M258 195H342" stroke="#fff" stroke-width="3"/><rect x="246" y="240" width="108" height="8" rx="4" fill="#f3d3df"/><path d="M244 140Q262 190 248 245H232V140Z" fill="#f6b8cf"/><path d="M356 140Q338 190 352 245H368V140Z" fill="#f6b8cf"/>`;
+            return `<clipPath id="wc"><rect x="258" y="155" width="84" height="80" rx="8"/></clipPath><rect x="252" y="149" width="96" height="92" rx="12" fill="#fff" stroke="#e8c6d4" stroke-width="4"/><g clip-path="url(#wc)"><rect x="258" y="155" width="84" height="80" fill="url(#sk)"/>${stars(258, 155, 84, 80, 9)}<g id="orb"><circle r="22" opacity=".25"/><circle r="11"/></g>${cloud(285, 185, .8)}${cloud(325, 205, .7)}${skyLife(258, 160, 84, 70, .55)}</g><path d="M300 155V235M258 195H342" stroke="#fff" stroke-width="3"/><rect x="246" y="240" width="108" height="8" rx="4" fill="#f3d3df"/><path d="M244 140Q262 190 248 245H232V140Z" fill="#f6b8cf"/><path d="M356 140Q338 190 352 245H368V140Z" fill="#f6b8cf"/>`;
         };
-        const items = () => (st.it.plant ? '<path d="M100 300h24l-3-26h-18z" fill="#e9a58c"/><ellipse cx="104" cy="262" rx="7" ry="15" fill="#6fbf7f" transform="rotate(-25 104 262)"/><ellipse cx="120" cy="258" rx="7" ry="17" fill="#7fcf8f" transform="rotate(22 120 258)"/><ellipse cx="112" cy="252" rx="6" ry="17" fill="#5fb272"/>' : '') + (st.it.lamp ? '<circle id="glow" cx="488" cy="196" r="72" fill="url(#lg)" style="opacity:0;transition:opacity 1.2s"/><rect x="486" y="208" width="4" height="92" fill="#c9a27a"/><path d="M470 208h36l-8-26h-20z" fill="#fff1c9" stroke="#e8c98a" stroke-width="2"/><ellipse cx="488" cy="301" rx="15" ry="4" fill="#c9a27a"/>' : '') + (st.it.pics ? '<rect x="150" y="136" width="42" height="34" rx="3" fill="#fff" stroke="#d9b48f" stroke-width="3"/><text x="171" y="160" font-size="16" text-anchor="middle">🐻</text><rect x="408" y="136" width="42" height="34" rx="3" fill="#fff" stroke="#d9b48f" stroke-width="3"/><text x="429" y="160" font-size="16" text-anchor="middle">🌷</text>' : '');
-        const stripes = c => '<g opacity=".4" stroke="' + c + '" stroke-width="3">' + Array.from({ length: 22 }, (_, i) => `<path d="M${i * 28} 120V290"/>`).join('') + '</g>';
+        const items = () => (st.it.plant ? '<g class="sway"><path d="M100 300h24l-3-26h-18z" fill="#e9a58c"/><ellipse cx="104" cy="262" rx="7" ry="15" fill="#6fbf7f" transform="rotate(-25 104 262)"/><ellipse cx="120" cy="258" rx="7" ry="17" fill="#7fcf8f" transform="rotate(22 120 258)"/><ellipse cx="112" cy="252" rx="6" ry="17" fill="#5fb272"/></g>' : '') + (st.it.lamp ? '<circle id="glow" cx="488" cy="196" r="72" fill="url(#lg)" style="opacity:0;transition:opacity 1.2s"/><rect x="486" y="208" width="4" height="92" fill="#c9a27a"/><path d="M470 208h36l-8-26h-20z" fill="#fff1c9" stroke="#e8c98a" stroke-width="2"/><ellipse cx="488" cy="301" rx="15" ry="4" fill="#c9a27a"/>' : '') + (st.it.pics ? '<g class="obj" data-o="bframe" style="cursor:pointer"><rect x="146" y="130" width="50" height="46" fill="transparent"/><g class="ig"><rect x="150" y="136" width="42" height="34" rx="3" fill="#fff" stroke="#d9b48f" stroke-width="3"/><rect x="152" y="138" width="38" height="30" rx="2" fill="#fbe9d9"/><g transform="translate(171 154)" stroke-linecap="round"><circle cx="-10" cy="-8.5" r="4.6" fill="#a1704a" stroke="#7e5236" stroke-width="1"/><circle cx="10" cy="-8.5" r="4.6" fill="#a1704a" stroke="#7e5236" stroke-width="1"/><circle cx="-10" cy="-8.3" r="2.1" fill="#e7a98f"/><circle cx="10" cy="-8.3" r="2.1" fill="#e7a98f"/><ellipse cy="1.2" rx="13.5" ry="11.5" fill="#a1704a" stroke="#7e5236" stroke-width="1.1"/><ellipse cy="5.2" rx="5.6" ry="4" fill="#dcb78f"/><ellipse cx="-8.6" cy="3.6" rx="2.6" ry="1.7" fill="#e58f83" opacity=".75"/><ellipse cx="8.6" cy="3.6" rx="2.6" ry="1.7" fill="#e58f83" opacity=".75"/><circle cx="-5" cy="-1.6" r="1.5" fill="#2e1f19"/><circle cx="5" cy="-1.6" r="1.5" fill="#2e1f19"/><circle cx="-4.5" cy="-2.1" r=".5" fill="#fff"/><circle cx="5.5" cy="-2.1" r=".5" fill="#fff"/><ellipse cy="3" rx="2.3" ry="1.5" fill="#4a3027"/><path d="M0 4.4v1.4M-2.3 6.3q2.3 1.7 4.6 0" fill="none" stroke="#4a3027" stroke-width=".9"/></g></g></g><g class="obj" data-o="pframe" style="cursor:pointer"><rect x="404" y="130" width="50" height="46" fill="transparent"/><g class="ig"><rect x="408" y="136" width="42" height="34" rx="3" fill="#fff" stroke="#d9b48f" stroke-width="3"/><rect x="410" y="138" width="38" height="30" rx="2" fill="#e4f1fa"/><circle cx="415" cy="143" r="1" fill="#fff"/><circle cx="443" cy="146" r="1.2" fill="#fff"/><circle cx="440" cy="163" r=".9" fill="#fff"/><g transform="translate(429 154)" stroke-linecap="round"><circle cx="-10" cy="-8.5" r="4.6" fill="#fffaf2" stroke="#dcc9b4" stroke-width="1"/><circle cx="10" cy="-8.5" r="4.6" fill="#fffaf2" stroke="#dcc9b4" stroke-width="1"/><circle cx="-10" cy="-8.3" r="2.1" fill="#f6b8c8"/><circle cx="10" cy="-8.3" r="2.1" fill="#f6b8c8"/><ellipse cy="1.2" rx="13.5" ry="11.5" fill="#fffaf2" stroke="#dcc9b4" stroke-width="1.1"/><ellipse cy="5.2" rx="5.6" ry="4" fill="#f3e3d0"/><ellipse cx="-8.6" cy="3.6" rx="2.6" ry="1.7" fill="#f7b6c6" opacity=".85"/><ellipse cx="8.6" cy="3.6" rx="2.6" ry="1.7" fill="#f7b6c6" opacity=".85"/><circle cx="-5" cy="-1.6" r="1.5" fill="#3b2a24"/><circle cx="5" cy="-1.6" r="1.5" fill="#3b2a24"/><circle cx="-4.5" cy="-2.1" r=".5" fill="#fff"/><circle cx="5.5" cy="-2.1" r=".5" fill="#fff"/><ellipse cy="3" rx="2.3" ry="1.5" fill="#5a4036"/><path d="M0 4.4v1.4M-2.3 6.3q2.3 1.7 4.6 0" fill="none" stroke="#5a4036" stroke-width=".9"/></g></g></g>' : '');
+        const stripes = c => '<g opacity=".4" stroke="' + c + '" stroke-width="3">' + Array.from({ length: 22 }, (_, i) => `<path d="M${i * 28} -300V290"/>`).join('') + '</g>';
         const room = r => {
             const L = r === 'living';
-            return `<rect width="600" height="400" fill="${L ? '#fbe4ea' : '#ece1f9'}"/>${stripes(L ? '#f5c9d8' : '#dcc8f0')}${win()}<rect y="292" width="600" height="110" fill="${L ? '#f0cfae' : '#e6cbbd'}"/><path d="M0 320H600M0 350H600M0 380H600" stroke="${L ? '#e2b98f' : '#d6b3a3'}" stroke-width="2"/><rect y="286" width="600" height="8" fill="#fff"/>` + (L ? '<ellipse cx="300" cy="338" rx="120" ry="24" fill="#f7c1d4" stroke="#fff" stroke-width="4" stroke-dasharray="2 8"/>' : '<rect x="150" y="250" width="300" height="52" rx="14" fill="#d8b4e2"/><rect x="142" y="280" width="316" height="42" rx="12" fill="#fff" stroke="#e6cff0" stroke-width="3"/><rect x="142" y="296" width="316" height="26" rx="12" fill="#f6b8cf"/>') + (L ? '' : '<path d="M440 321q28 24 56 0z" fill="#e0bb94" stroke="#c49a73" stroke-width="2"/>') + items();
+            return `<rect y="-300" width="600" height="700" fill="${L ? '#fbe4ea' : '#ece1f9'}"/>${stripes(L ? '#f5c9d8' : '#dcc8f0')}${win()}<rect y="292" width="600" height="110" fill="${L ? '#f0cfae' : '#e6cbbd'}"/><path d="M0 320H600M0 350H600M0 380H600" stroke="${L ? '#e2b98f' : '#d6b3a3'}" stroke-width="2"/><rect y="286" width="600" height="8" fill="#fff"/>` + (L ? '<ellipse cx="300" cy="338" rx="120" ry="24" fill="#f7c1d4" stroke="#fff" stroke-width="4" stroke-dasharray="2 8"/>' : '<rect x="150" y="250" width="300" height="52" rx="14" fill="#d8b4e2"/><rect x="142" y="280" width="316" height="42" rx="12" fill="#fff" stroke="#e6cff0" stroke-width="3"/><rect x="142" y="296" width="316" height="26" rx="12" fill="#f6b8cf"/>') + (L ? '' : '<path d="M440 321q28 24 56 0z" fill="#e0bb94" stroke="#c49a73" stroke-width="2"/>') + items();
         };
         const plant = i => {
             const s = st.plots[i], c = st.rare[i] ? '#ffcf3d' : COLS[i];
@@ -126,7 +129,7 @@
             let f = '';
             for (let x = 96; x < 510; x += 22)
                 f += `<rect x="${x}" y="266" width="12" height="36" rx="4" fill="#fff"/>`;
-            return `<rect width="600" height="400" fill="url(#sk)"/>${stars(100, 125, 400, 110, 16)}<g id="orb"><circle r="34" opacity=".25"/><circle r="16"/></g>${cloud(150, 170, 1.3)}${cloud(330, 150, 1.1)}${cloud(450, 190, 1.2)}<path d="M0 270Q110 215 230 262T440 250T600 240V400H0Z" fill="${G[0]}"/><path d="M0 300Q140 255 300 290T600 280V400H0Z" fill="${G[1]}"/>${f}<rect x="80" y="278" width="440" height="5" fill="#fff"/><rect y="300" width="600" height="110" fill="${G[2]}"/>` + [0, 1, 2, 3].map(i => `<g class="plot" data-i="${i}" transform="translate(${150 + i * 100} 352)"><ellipse rx="34" ry="11" fill="#a7774f"/><g id="pl${i}">${plant(i)}</g><ellipse rx="40" ry="46" cy="-24" fill="transparent"/></g>`).join('');
+            return `<rect y="-300" width="600" height="700" fill="url(#sk2)"/>${stars(100, 125, 400, 110, 16)}<g id="orb"><circle r="34" opacity=".25"/><circle r="16"/></g>${cloud(150, 170, 1.3)}${cloud(330, 150, 1.1)}${cloud(450, 190, 1.2)}${skyLife(60, 140, 540, 110, 1.3)}<path d="M0 270Q110 215 230 262T440 250T600 240V400H0Z" fill="${G[0]}"/><path d="M0 300Q140 255 300 290T600 280V400H0Z" fill="${G[1]}"/>${f}<rect x="80" y="278" width="440" height="5" fill="#fff"/><rect y="300" width="600" height="110" fill="${G[2]}"/>` + [0, 1, 2, 3].map(i => `<g class="plot" data-i="${i}" transform="translate(${150 + i * 100} 352)"><ellipse rx="34" ry="11" fill="#a7774f"/><g id="pl${i}">${plant(i)}</g><ellipse rx="40" ry="46" cy="-24" fill="transparent"/></g>`).join('');
         };
         const bunnySvg = () => '<g id="treats"></g><ellipse id="bsh" rx="17" ry="4.6" fill="#9a6a86" opacity=".2"/><g id="bun"><ellipse cx="0" cy="-26" rx="38" ry="48" fill="transparent"/><g id="bf"><g class="bb"><ellipse cx="-6" cy="-12" rx="17" ry="13" fill="#fff" stroke="#e3cfd6" stroke-width="1.4"/><circle cx="-21" cy="-11" r="5" fill="#fff" stroke="#e3cfd6" stroke-width="1.4"/><g class="ears"><ellipse cx="3" cy="-46" rx="4.5" ry="13" fill="#fff" stroke="#e3cfd6" stroke-width="1.4" transform="rotate(-8 3 -46)"/><ellipse cx="14" cy="-45" rx="4.5" ry="13" fill="#fff" stroke="#e3cfd6" stroke-width="1.4" transform="rotate(10 14 -45)"/><ellipse cx="3" cy="-46" rx="2" ry="9" fill="#f7c3d1" transform="rotate(-8 3 -46)"/></g><circle cx="8" cy="-27" r="11" fill="#fff" stroke="#e3cfd6" stroke-width="1.4"/><ellipse id="be" cx="12" cy="-29" rx="2" ry="2.3" fill="#4a3433"/><ellipse cx="9" cy="-23" rx="3.5" ry="2" fill="#ff9fb8" opacity=".6"/><ellipse cx="17" cy="-26" rx="2" ry="1.4" fill="#e98aa4"/><path d="M19-25l8-2M19-24l8 1" stroke="#c9aab6" stroke-width="1" stroke-linecap="round" fill="none"/><text class="zz" x="14" y="-52" font-size="10" fill="#9b86d6" font-weight="800">z</text><text id="crt" x="18" y="-8" font-size="13" style="display:none">🥕</text></g></g></g>';
         let engine, bx = 300, by = 338, dir = 1, asleep = false, wb;
@@ -138,18 +141,18 @@
         const edgeHints = () => '<g style="pointer-events:none" font-size="30" font-weight="800" fill="#fff" opacity=".6" text-anchor="middle"><text x="102" y="350">‹</text><text x="498" y="350">›</text></g>';
         const kitchen = () => {
             let t = '';
-            for (let y = 120; y < 292; y += 24)
+            for (let y = -288; y < 292; y += 24)
                 t += `M0 ${y}H600`;
-            for (let r = 0; r < 8; r++)
+            for (let r = 0; r < 25; r++)
                 for (let x = (r % 2) * 24; x < 600; x += 48)
-                    t += `M${x} ${120 + r * 24}v24`;
+                    t += `M${x} ${(r - 12) * 24}v24`;
             let f = '';
             for (let r = 0; r < 4; r++)
                 for (let c = -1; c < 17; c++)
                     if ((r + c) % 2)
                         f += `<rect x="${c * 36 + (r % 2 ? 0 : 0)}" y="${292 + r * 28}" width="36" height="28" fill="#e8d2bb"/>`;
             const cab = x => `<rect x="${x}" y="244" width="190" height="48" rx="4" fill="#e9b99a"/><rect x="${x - 6}" y="234" width="202" height="12" rx="5" fill="#fff" stroke="#efd9cb" stroke-width="2"/><path d="M${x + 47} 247v43M${x + 95} 247v43M${x + 143} 247v43" stroke="#d9a07f" stroke-width="2"/><g fill="#fff"><circle cx="${x + 40}" cy="262" r="2.6"/><circle cx="${x + 54}" cy="262" r="2.6"/><circle cx="${x + 136}" cy="262" r="2.6"/><circle cx="${x + 150}" cy="262" r="2.6"/></g>`;
-            return `<rect width="600" height="400" fill="#fff0e0"/><path d="${t}" stroke="#f0d3b2" stroke-width="2" fill="none" opacity=".85"/>${win()}${cab(60)}${cab(350)}<rect y="292" width="600" height="110" fill="#f6e6d4"/>${f}<rect y="286" width="600" height="8" fill="#fff"/>`;
+            return `<rect y="-300" width="600" height="700" fill="#fff0e0"/><path d="${t}" stroke="#f0d3b2" stroke-width="2" fill="none" opacity=".85"/>${win()}${cab(60)}${cab(350)}<rect y="292" width="600" height="110" fill="#f6e6d4"/>${f}<rect y="286" width="600" height="8" fill="#fff"/>`;
         };
         const balcony = () => {
             ORB = {
@@ -175,8 +178,30 @@
                 const t = i / 11, x = 90 + t * 420, y = 142 + 96 * t * (1 - t) + 3;
                 bu += `<circle class="bulb twk" style="animation-delay:${(i * .27).toFixed(2)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.2" fill="${q[i % 4]}"/>`;
             }
-            return `<rect width="600" height="400" fill="url(#sk)"/>${stars(100, 125, 400, 110, 16)}<g id="orb"><circle r="34" opacity=".25"/><circle r="16"/></g>${cloud(150, 170, 1.3)}${cloud(330, 150, 1.1)}${cloud(450, 190, 1.2)}<path d="M0 270Q110 235 230 262T440 250T600 244V300H0Z" fill="#b9a6d6" opacity=".55"/>${sk}<rect y="298" width="600" height="110" fill="#d9b48f"/><path d="M0 322H600M0 350H600M0 378H600" stroke="#c49a73" stroke-width="2"/>${rl}<rect x="80" y="276" width="440" height="6" rx="3" fill="#fff"/><g class="obj" data-o="lights" style="cursor:pointer"><path d="M90 142Q300 190 510 142" stroke="transparent" stroke-width="24" fill="none"/><path d="M90 142Q300 190 510 142" stroke="#8a6a5a" fill="none" stroke-width="1.6"/>${bu}</g>`;
+            return `<rect y="-300" width="600" height="700" fill="url(#sk2)"/>${stars(100, 125, 400, 110, 16)}<g id="orb"><circle r="34" opacity=".25"/><circle r="16"/></g>${cloud(150, 170, 1.3)}${cloud(330, 150, 1.1)}${cloud(450, 190, 1.2)}${skyLife(60, 140, 540, 110, 1.3)}<path d="M0 270Q110 235 230 262T440 250T600 244V300H0Z" fill="#b9a6d6" opacity=".55"/>${sk}<rect y="298" width="600" height="110" fill="#d9b48f"/><path d="M0 322H600M0 350H600M0 378H600" stroke="#c49a73" stroke-width="2"/>${rl}<rect x="80" y="276" width="440" height="6" rx="3" fill="#fff"/><g class="obj" data-o="lights" style="cursor:pointer"><path d="M90 142Q300 190 510 142" stroke="transparent" stroke-width="24" fill="none"/><path d="M90 142Q300 190 510 142" stroke="#8a6a5a" fill="none" stroke-width="1.6"/>${bu}</g>`;
         };
+        // Living sky: drifting clouds and passing birds (daytime, clear weather only; hidden by CSS otherwise)
+        const skyLife = (x, y, w, h, k) => {
+            const cl = (dy, dur, dl, sc) => `<g transform="translate(${x} ${y + dy}) scale(${k * sc})"><g class="dcl" style="--dx:${((w + 90) / (k * sc)).toFixed(0)}px;animation-duration:${dur}s;animation-delay:${dl}s"><ellipse rx="16" ry="6" fill="#fff" opacity=".85"/><ellipse cx="-9" cy="-4" rx="9" ry="6" fill="#fff" opacity=".85"/><ellipse cx="7" cy="-6" rx="11" ry="7" fill="#fff" opacity=".85"/></g></g>`;
+            const bird = (dy, dur, dl) => `<g transform="translate(${x} ${y + dy}) scale(${k})"><g class="brd" style="--dx:${((w + 60) / k).toFixed(0)}px;animation-duration:${dur}s;animation-delay:${dl}s"><path class="flp" d="M-5 0Q-2.5-3.5 0 0Q2.5-3.5 5 0" fill="none" stroke="#6b5a78" stroke-width="1.4" stroke-linecap="round"/></g></g>`;
+            return `<g class="wlife" style="pointer-events:none">${cl(h * .25, 46, 0, 1)}${cl(h * .6, 62, -20, .8)}${bird(h * .35, 17, 2)}${bird(h * .45, 17, 2.6)}</g>`;
+        };
+        // Cozy touches: soft fairy-light garland, cushions with a folded blanket, a steaming mug
+        const garland = () => {
+            const q = ['#ffd36b', '#ff9ec0', '#c9a6ff', '#8fd3ff'];
+            let g = '<g style="pointer-events:none"><path d="M96 98Q300 130 504 98" fill="none" stroke="#c9a27a" stroke-width="1.6" opacity=".7"/>';
+            for (let i = 0; i < 14; i++) {
+                const t = i / 13, x = 96 + t * 408, y = 98 + 16 * 4 * t * (1 - t) + 3, c = q[i % 4];
+                g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="7" fill="${c}" opacity=".18"/><circle class="twk" style="animation-delay:${(i * .31).toFixed(2)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="${c}"/>`;
+            }
+            return g + '</g>';
+        };
+        const cushions = (x, y) => `<g transform="translate(${x} ${y})" style="pointer-events:none"><ellipse rx="34" ry="5" fill="#0001"/>` +
+            '<rect x="-30" y="-12" width="60" height="12" rx="5" fill="#f7c6d4" stroke="#fff" stroke-width="1.5"/>' +
+            '<path d="M-14-12v12M0-12v12M14-12v12" stroke="#fff" stroke-width="2" opacity=".6"/>' +
+            '<g transform="rotate(-8 -12 -12)"><rect x="-28" y="-36" width="28" height="26" rx="11" fill="#ffd6e2" stroke="#fff" stroke-width="1.5"/><circle cx="-14" cy="-23" r="2" fill="#f5a9c3"/></g>' +
+            '<g transform="rotate(9 12 -12)"><rect x="2" y="-33" width="26" height="23" rx="10" fill="#d9c7f5" stroke="#fff" stroke-width="1.5"/><circle cx="15" cy="-21.5" r="2" fill="#b79be6"/></g></g>';
+        const mug = '<ellipse rx="11" ry="2.6" fill="#0001"/><path d="M-8-13h16v10a8 8 0 01-8 8 8 8 0 01-8-8z" fill="#fff" stroke="#f0c9a6" stroke-width="1.6"/><path d="M8-10q6 0 6 4t-6 4" fill="none" stroke="#f0c9a6" stroke-width="2"/><ellipse cy="-13" rx="8" ry="2" fill="#c9926b"/><path class="steam" d="M-3-17q-3-5 0-9t0-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path class="steam" style="animation-delay:1.1s" d="M3-17q-3-5 0-9t0-8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>';
         const roomSvg = r => r === 'garden' ? garden() : r === 'balcony' ? balcony() : r === 'kitchen' ? kitchen() : room(r);
         const bfly = (x, y, c, d) => `<g class="obj" data-o="bfly" transform="translate(${x} ${y})" style="cursor:pointer"><g class="fl" style="animation-delay:${d}s"><circle r="20" fill="transparent"/><g class="wg"><ellipse cx="-4.5" cy="-2" rx="5.5" ry="4" fill="${c}"/><ellipse cx="4.5" cy="-2" rx="5.5" ry="4" fill="${c}"/></g><rect x="-.8" y="-5" width="1.6" height="9" rx=".8" fill="#6b4a5a"/></g></g>`;
 
@@ -186,10 +211,10 @@
 
         function props(r) {
             if (r === 'living')
-                return ob('musicbox', 142, 366, '<ellipse rx="15" ry="4" fill="#0001"/><rect x="-13" y="-16" width="26" height="16" rx="5" fill="#f6b8cf" stroke="#fff" stroke-width="2"/><ellipse cy="-16" rx="13" ry="4.5" fill="#fbd3e2" stroke="#fff" stroke-width="1.5"/><text y="-5" font-size="11" text-anchor="middle" fill="#fff">♪</text>')
+                return garland() + bfly(190, 128, '#ffb3cf', 0) + cushions(338, 382) + ob('mug', 262, 380, mug, 36, 44) + ob('musicbox', 142, 366, '<ellipse rx="15" ry="4" fill="#0001"/><rect x="-13" y="-16" width="26" height="16" rx="5" fill="#f6b8cf" stroke="#fff" stroke-width="2"/><ellipse cy="-16" rx="13" ry="4.5" fill="#fbd3e2" stroke="#fff" stroke-width="1.5"/><text y="-5" font-size="11" text-anchor="middle" fill="#fff">♪</text>')
                     + ob('ball', 455, 366, '<ellipse rx="10" ry="2.6" fill="#0001"/><circle cy="-9" r="9" fill="#8fd3ff" stroke="#fff" stroke-width="1.5"/><path d="M-8-9a8 8 0 0116 0" fill="none" stroke="#fff" stroke-width="2"/><circle cy="-9" r="2.5" fill="#fff" opacity=".85"/>');
             if (r === 'bedroom')
-                return ob('clock', 212, 168, '<circle cy="-14" r="14" fill="#fff" stroke="#d9b48f" stroke-width="3"/><line id="ch" x1="0" y1="-14" x2="0" y2="-21" stroke="#76566b" stroke-width="2.4" stroke-linecap="round"/><line id="cm" x1="0" y1="-14" x2="0" y2="-24" stroke="#d9588a" stroke-width="1.6" stroke-linecap="round"/><circle cy="-14" r="1.8" fill="#76566b"/>', 34, 34)
+                return garland() + ob('clock', 212, 168, '<circle cy="-14" r="14" fill="#fff" stroke="#d9b48f" stroke-width="3"/><line id="ch" x1="0" y1="-14" x2="0" y2="-21" stroke="#76566b" stroke-width="2.4" stroke-linecap="round"/><line id="cm" x1="0" y1="-14" x2="0" y2="-24" stroke="#d9588a" stroke-width="1.6" stroke-linecap="round"/><circle cy="-14" r="1.8" fill="#76566b"/>', 34, 34)
                     + ob('mobile', 390, 172, '<path d="M0-52V-62M-15-50h30M-12-50v14M0-50v22M12-50v14" stroke="#c9a27a" stroke-width="1.6" fill="none"/><text x="-12" y="-33" font-size="12" text-anchor="middle">⭐</text><text y="-25" font-size="12" text-anchor="middle">🌙</text><text x="12" y="-33" font-size="12" text-anchor="middle">⭐</text>', 44, 60);
             if (r === 'kitchen')
                 return ob('jar', 112, 236, '<rect x="-10" y="-22" width="20" height="22" rx="6" fill="#f9d0dc" stroke="#fff" stroke-width="2"/><rect x="-8" y="-27" width="16" height="6" rx="3" fill="#e89ab3"/><text y="-7" font-size="11" text-anchor="middle">🍪</text>')
@@ -210,7 +235,7 @@
             }
         };
         const wob = o => {
-            const g = ROOT.querySelector('.obj[data-o="' + o + '"] .ig');
+            const g = document.querySelector('.obj[data-o="' + o + '"] .ig');
             if (g) {
                 g.classList.remove('wob');
                 void g.getBoundingClientRect();
@@ -347,6 +372,25 @@
                 shoot();
                 pts(o, 3);
             }
+            else if (o === 'mug') {
+                pop('☕ ahh~', 262, 346);
+                tone(520, .15, .03);
+                notes([392, 523], 120, .02);
+                runLocalAction('hug', Math.random() < .5 ? 1 : 0);
+                pts(o, 1);
+            }
+            else if (o === 'pframe') {
+                pop('❄ hi!', 429, 126);
+                notes([1047, 1319], 110, .02);
+                runLocalAction('flykiss', 1);
+                pts(o, 1);
+            }
+            else if (o === 'bframe') {
+                pop('🤎', 171, 126);
+                notes([659, 784], 110, .02);
+                runLocalAction('flykiss', 0);
+                pts(o, 1);
+            }
             else if (o === 'lights') {
                 cycleLights();
                 notes([1047, 1319, 1568], 90, .02);
@@ -386,14 +430,28 @@
         function build() {
             const r = st.room;
             (OUT(r) ? $('#fg') : $('#bg')).after($('#wx'));
-            $('#bg').innerHTML = '<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop id="s1" offset="0"/><stop id="s2" offset="1"/></linearGradient><radialGradient id="lg"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient></defs>' + roomSvg(r) + props(r) + edgeHints() + giftSvg();
-            // Delegate room-object input from the SVG root for reliable mouse and touch hit testing.
-            $('#bg').querySelectorAll('.obj,.plot').forEach(g => {
-                g.style.pointerEvents = 'all';
-                g.style.touchAction = 'manipulation';
-                g.querySelectorAll('rect,ellipse,circle,path,text').forEach(shape => {
-                    if (shape.getAttribute('fill') === 'transparent') shape.style.pointerEvents = 'all';
-                });
+            $('#bg').innerHTML = '<defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop id="s1" offset="0"/><stop id="s2" offset="1"/></linearGradient><linearGradient id="sk2" href="#sk" xlink:href="#sk" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="400"/><radialGradient id="lg"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient></defs>' + roomSvg(r) + props(r) + edgeHints() + giftSvg();
+            $$('.plot').forEach(g => g.onclick = () => tapPlot(+g.dataset.i));
+            $$('.obj').forEach(g => {
+                // Give every decorative prop a generous, transparent hit target for touch screens.
+                try {
+                    const b = g.getBBox();
+                    if (b.width > 0 && b.height > 0) {
+                        const hit = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+                        hit.setAttribute('x', b.x - 12);
+                        hit.setAttribute('y', b.y - 12);
+                        hit.setAttribute('width', b.width + 24);
+                        hit.setAttribute('height', b.height + 24);
+                        hit.setAttribute('fill', 'transparent');
+                        hit.setAttribute('pointer-events', 'all');
+                        hit.setAttribute('class', 'obj-hit-area');
+                        g.insertBefore(hit, g.firstChild);
+                    }
+                } catch (_) {}
+                g.onclick = e => {
+                    e.stopPropagation();
+                    objTap(g.dataset.o, e);
+                };
             });
             treats.length = 0;
             {
@@ -405,26 +463,13 @@
             updClock();
             const gf = $('#gift');
             if (gf)
-                gf.onpointerup = e => { e.preventDefault(); e.stopPropagation(); openGift(); };
-            $('#bg').onpointerup = e => {
-                const target = e.target;
-                const plotTarget = target.closest && target.closest('.plot');
-                if (plotTarget) {
-                    e.preventDefault(); e.stopPropagation();
-                    tapPlot(+plotTarget.dataset.i); return;
-                }
-                const objectTarget = target.closest && target.closest('.obj');
-                if (objectTarget) {
-                    e.preventDefault(); e.stopPropagation();
-                    objTap(objectTarget.dataset.o, e); return;
-                }
-                if (target.closest && target.closest('#gift')) {
-                    e.preventDefault(); e.stopPropagation();
-                    openGift(); return;
-                }
-                if (asleep) return;
-                const r = $('#bg').getBoundingClientRect(), vx = 90 + (e.clientX - r.left) / r.width * 420, vy = 120 + (e.clientY - r.top) / r.height * 270;
-                if (vy < 296) return;
+                gf.onclick = openGift;
+            $('#bg').onclick = e => {
+                if (e.target.closest('.plot,#gift,.obj') || asleep)
+                    return;
+                const r = $('#bg').getBoundingClientRect(), vx = VB.x + (e.clientX - r.left) / r.width * VB.w, vy = VB.y + (e.clientY - r.top) / r.height * VB.h;
+                if (vy < 296)
+                    return;
                 arr = null;
                 tx = Math.max(112, Math.min(488, vx));
                 ty = Math.max(304, Math.min(372, vy));
@@ -441,8 +486,8 @@
             const e = document.createElement('div');
             e.className = 'pop';
             e.textContent = t;
-            e.style.left = (x - 90) / 4.2 + '%';
-            e.style.top = (y - 120) / 2.7 + '%';
+            e.style.left = (x - VB.x) / VB.w * 100 + '%';
+            e.style.top = (y - VB.y) / VB.h * 100 + '%';
             $('#pops').appendChild(e);
             setTimeout(() => e.remove(), 1600);
         };
@@ -637,6 +682,10 @@
 
         function bunLoop(now) {
             requestAnimationFrame(bunLoop);
+            if (!_vis || document.hidden) {
+                bl = now;
+                return;
+            }
             const dt = Math.min(.05, (now - bl) / 1e3);
             bl = now;
             if (!$('#bun'))
@@ -730,7 +779,7 @@
         });
         const vb = e => {
             const r = $('#fg').getBoundingClientRect();
-            return [90 + (e.clientX - r.left) / r.width * 420, 120 + (e.clientY - r.top) / r.height * 270];
+            return [VB.x + (e.clientX - r.left) / r.width * VB.w, VB.y + (e.clientY - r.top) / r.height * VB.h];
         };
         $('#fg').addEventListener('contextmenu', e => e.preventDefault());
         $('#fg').addEventListener('pointerdown', e => {
@@ -814,6 +863,9 @@
 
         function env() {
             const p = phase(), n = p === 'night', base = SKY[p], tg = st.wx === 'rain' ? '#8d98a8' : st.wx === 'snow' ? '#dfe6f0' : null, c = tg ? base.map(x => mix(x, tg, n ? .35 : .6)) : base;
+            const scn = $('#scene');
+            scn.dataset.phase = p;
+            scn.dataset.wx = st.wx;
             const s1 = $('#s1');
             if (s1) {
                 s1.setAttribute('stop-color', c[0]);
@@ -835,6 +887,7 @@
                 e.style.opacity = st.wx === 'clear' ? 0 : .92;
                 e.setAttribute('fill', st.wx === 'rain' ? '#aeb7c4' : '#fff');
             });
+            // Keep the scene colours unfiltered; time-of-day is expressed by the sky itself.
             $('#tint').style.background = 'transparent';
             const g = $('#glow');
             if (g)
@@ -882,6 +935,7 @@
                 [0, 420, 840].forEach(d => setTimeout(hop, d));
                 pop('♪', bx, by - 60);
             }
+            burst(action);
             return true;
         }
 
@@ -963,27 +1017,43 @@
         const cv = $('#wx'), cx = cv.getContext('2d');
         let PT = [];
 
+        let wxDirty = false, wxW = 0, wxH = 0;
+
         function loop() {
             requestAnimationFrame(loop);
-            const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1;
-            if (cv.width !== Math.round(r.width * d)) {
-                cv.width = Math.round(r.width * d);
-                cv.height = Math.round(r.height * d);
+            if (!_vis || document.hidden)
+                return;
+            const sea = seasonOf(), leaf = st.wx === 'clear' && OUT(st.room) && (sea === 'spring' || sea === 'autumn');
+            if (st.wx === 'clear' && !leaf) {
+                if (wxDirty) {
+                    cx.clearRect(0, 0, cv.width, cv.height);
+                    wxDirty = false;
+                }
+                return;
+            }
+            const r = cv.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+            const cw = Math.round(r.width * d), ch = Math.round(r.height * d);
+            if (cw !== wxW || ch !== wxH) {
+                cv.width = wxW = cw;
+                cv.height = wxH = ch;
             }
             cx.clearRect(0, 0, cv.width, cv.height);
-            const sea = seasonOf(), leaf = st.wx === 'clear' && OUT(st.room) && (sea === 'spring' || sea === 'autumn');
-            if (st.wx === 'clear' && !leaf)
-                return;
-            const W = cv.width, k = W / 420, ind = !OUT(st.room), rg = ind ? [(258 - 90) * k, (155 - 120) * k, 84 * k, 80 * k] : [0, 0, W, cv.height], snow = st.wx === 'snow' || leaf;
-            while (PT.length < (ind ? 36 : 120))
+            wxDirty = true;
+            const W = cv.width, k = W / VB.w, ind = !OUT(st.room), rg = ind ? [(258 - VB.x) * k, (155 - VB.y) * k, 84 * k, 80 * k] : [0, 0, W, cv.height], snow = st.wx === 'snow' || leaf;
+            while (PT.length < (ind ? 64 : 190))
                 PT.push({ x: Math.random(), y: Math.random(), v: .5 + Math.random() * .7 });
             cx.save();
             cx.beginPath();
             cx.rect(...rg);
             cx.clip();
             cx.strokeStyle = 'rgba(120,150,200,.7)';
+            cx.lineWidth = Math.max(1, k * .9);
+            cx.lineCap = 'round';
             cx.fillStyle = leaf ? (sea === 'spring' ? '#ffb3cf' : '#e8893a') : '#fff';
-            for (const q of leaf ? PT.slice(0, 30) : PT) {
+            const list = leaf ? PT.slice(0, 30) : PT;
+            // one path for all drops/flakes instead of one per particle
+            cx.beginPath();
+            for (const q of list) {
                 q.y += q.v * (snow ? .004 : .02);
                 q.x += snow ? Math.sin(q.y * 9 + q.v * 5) * .0015 : -.003;
                 if (q.y > 1) {
@@ -994,22 +1064,23 @@
                     q.x = 1;
                 const x = rg[0] + q.x * rg[2], y = rg[1] + q.y * rg[3];
                 if (leaf) {
-                    cx.beginPath();
+                    cx.moveTo(x + 3.2 * k, y);
                     cx.ellipse(x, y, 3.2 * k, 1.7 * k, q.y * 9, 0, 7);
-                    cx.fill();
                 }
                 else if (snow) {
-                    cx.beginPath();
-                    cx.arc(x, y, (1 + q.v * 1.5) * k * .6, 0, 7);
-                    cx.fill();
+                    const rr = (1 + q.v * 1.5) * k * .6;
+                    cx.moveTo(x + rr, y);
+                    cx.arc(x, y, rr, 0, 7);
                 }
                 else {
-                    cx.beginPath();
                     cx.moveTo(x, y);
-                    cx.lineTo(x - 2 * k, y + 8 * k);
-                    cx.stroke();
+                    cx.lineTo(x - (2.5 + q.v) * k, y + (11 + q.v * 5) * k);
                 }
             }
+            if (leaf || snow)
+                cx.fill();
+            else
+                cx.stroke();
             cx.restore();
         }
         loop();
@@ -1018,7 +1089,7 @@
 // Sound
 // ------------------------------------------------------------
 
-        let ac, nb, amT;
+        let ac, nb, amT, rainNodes = [];
         const A = () => {
             if (!ac) {
                 ac = new (window.AudioContext || window.webkitAudioContext)();
@@ -1061,34 +1132,69 @@
             s.stop(c.currentTime + d);
         }
 
+        function stopRain() {
+            if (!ac || !rainNodes.length)
+                return;
+            const now = ac.currentTime;
+            rainNodes.forEach(({ source, gain }) => {
+                try {
+                    gain.gain.cancelScheduledValues(now);
+                    gain.gain.setTargetAtTime(.0001, now, .12);
+                    source.stop(now + .55);
+                } catch (_) {}
+            });
+            rainNodes = [];
+        }
+
+        function startRain() {
+            if (!st.snd || rainNodes.length)
+                return;
+            const c = A();
+            // Two continuous filtered-noise layers create a steady rainfall bed,
+            // rather than the old one-second burst that sounded like repeated static.
+            [['lowpass', 720, .010], ['bandpass', 1850, .012]].forEach(([type, frequency, volume]) => {
+                const source = c.createBufferSource();
+                const filter = c.createBiquadFilter();
+                const gain = c.createGain();
+                source.buffer = nb;
+                source.loop = true;
+                filter.type = type;
+                filter.frequency.value = frequency;
+                filter.Q.value = type === 'bandpass' ? .55 : .7;
+                gain.gain.setValueAtTime(.0001, c.currentTime);
+                gain.gain.exponentialRampToValueAtTime(volume, c.currentTime + 1.1);
+                source.connect(filter);
+                filter.connect(gain);
+                gain.connect(c.destination);
+                source.start();
+                rainNodes.push({ source, gain });
+            });
+        }
+
         function amb() {
             clearInterval(amT);
             if (!st.snd || !sceneActive()) {
                 stopRain();
                 return;
             }
+            if (st.wx === 'rain') {
+                startRain();
+                return;
+            }
+            stopRain();
             amT = setInterval(() => {
                 if (!sceneActive()) return;
                 const p = phase();
-                if (st.wx === 'rain') {
-                    // Soft, low-volume rain texture rather than a sharp hiss.
-                    wind(1050, .006, 1.25);
-                    if (Math.random() < .35) tone(180 + Math.random() * 90, .025, .004);
-                }
-                else if (st.wx === 'snow') {
-                    // Quiet, low-frequency winter breeze.
-                    wind(420, .004, 1.5);
-                }
+                if (st.wx === 'snow')
+                    wind(260, .009, 1.2);
                 else if (p === 'night') {
-                    // Clear-night crickets, not bird chirps.
-                    tone(3900, .035, .003);
-                    setTimeout(() => tone(4100, .035, .003), 180);
+                    tone(4300, .06, .005);
+                    setTimeout(() => tone(4300, .06, .005), 130);
                 }
                 else if (Math.random() < .5) {
-                    // Short, gentle daytime bird calls for clear weather.
-                    const f = 1900 + Math.random() * 650;
-                    tone(f, .075, .006, f * 1.18);
-                    setTimeout(() => tone(f * 1.12, .08, .005, f * .92), 125);
+                    const f = 2200 + Math.random() * 900;
+                    tone(f, .1, .008, f * 1.4);
+                    setTimeout(() => tone(f * 1.2, .1, .008, f * .9), 140);
                 }
             }, 1000);
         }
@@ -1237,6 +1343,26 @@
             triggerBearAction(['pet', 'hug', 'tummy', 'dance', 'kiss'][Math.floor(Math.random() * 5)], { by: +g.id[1] });
         };
         engine.setSound(false);
+        function applyView() {
+            const r = $('#scene').getBoundingClientRect();
+            if (!r.width || !r.height)
+                return;
+            const h = Math.max(260, Math.min(600, VB.w * r.height / r.width)), y = 390 - h;
+            if (Math.abs(h - VB.h) < .5 && VB.y === y)
+                return;
+            VB.y = y;
+            VB.h = h;
+            const a = VB.x + ' ' + y.toFixed(2) + ' ' + VB.w + ' ' + h.toFixed(2);
+            $('#bg').setAttribute('viewBox', a);
+            $('#fg').setAttribute('viewBox', a);
+            $('#bsvg').setAttribute('viewBox', '66.667 ' + (98 + (y - 120) * 10 / 9).toFixed(2) + ' 466.667 ' + (h * 10 / 9).toFixed(2));
+        }
+        applyView();
+        if (window.ResizeObserver) {
+            const ro = new ResizeObserver(() => applyView());
+            ro.observe($('#scene'));
+            _obs.push(ro);
+        }
         function syncSceneActivity() {
             const active = sceneActive();
             engine.setPaused && engine.setPaused(!active);
@@ -1343,7 +1469,7 @@
                 auto();
             }
             env();
-        }, 30000);
+        }, 15000);
         let swp = null;
         $('#scene').addEventListener('pointerdown', e => {
             if (e.target.closest('#bun'))
@@ -1376,16 +1502,83 @@
             auto();
             pop(({ morning: '🌅 Morning', afternoon: '☀️ Afternoon', evening: '🌇 Evening', night: '🌙 Night' })[phase()], 300, 150);
         }, 4 * 60e3);
+        // ------------------------------------------------------------
+        // Extra life: heart bursts, idle personality, shooting stars
+        // ------------------------------------------------------------
+        const BURST = {
+            hug: ['💗', '💕', '💖'], kiss: ['💋', '💗', '💕'], flykiss: ['😘', '💗', '✨'], dance: ['♪', '♫', '✨'],
+            feed: ['🍓', '💗'], pet: ['🐾', '💗'], tummy: ['💗', '😊'], hands: ['🫶', '💗'], sleep: ['💤', '💤'],
+            slap: ['⭐', '💫'], peekaboo: ['👀', '✨'], bump: ['💫', '✨']
+        };
+        let burstAt = 0;
+
+        function burst(action) {
+            const set = BURST[action], n = Date.now();
+            if (!set || n - burstAt < 1500)
+                return;
+            burstAt = n;
+            for (let i = 0; i < 5; i++)
+                setTimeout(() => pop(set[i % set.length], 300 + (Math.random() - .5) * 150, 205 + (Math.random() - .5) * 40), 700 + i * 110);
+        }
+
+        function shootingStar() {
+            const hold = $('#pops');
+            if (!hold)
+                return;
+            const e = document.createElement('div');
+            e.className = 'shoot';
+            e.style.left = 55 + Math.random() * 35 + '%';
+            e.style.top = 6 + Math.random() * 22 + '%';
+            e.onclick = ev => {
+                ev.stopPropagation();
+                const [x, y] = vb(ev);
+                pop('🌠 make a wish!', x, y);
+                notes([1319, 1568, 2093], 90, .02);
+                pts('star', 2);
+                e.remove();
+            };
+            hold.appendChild(e);
+            setTimeout(() => e.remove(), 1700);
+        }
+        setInterval(() => {
+            if (!_vis || document.hidden)
+                return;
+            if (['evening', 'night'].includes(phase()) && OUT(st.room) && Math.random() < .55)
+                shootingStar();
+        }, 14000);
+        let lastTouch = Date.now(), nextIdle = 0;
+        addEventListener('pointerdown', () => {
+            lastTouch = Date.now();
+        }, true);
+        setInterval(() => {
+            if (!_vis || document.hidden || asleep)
+                return;
+            const n = Date.now();
+            if (n - lastTouch < 25000 || n < nextIdle)
+                return;
+            if (st.room === 'bedroom' && ['evening', 'night'].includes(phase()))
+                return;
+            const a = ['peekaboo', 'bump', 'pet', 'hands', 'tummy'][Math.floor(Math.random() * 5)];
+            nextIdle = n + 30000 + Math.random() * 30000;
+            engine.play(a, Math.random() < .5 ? 1 : 0);
+            lastAct = a;
+            burst(a);
+            setTimeout(() => {
+                if (lastAct === a)
+                    auto();
+            }, 7000);
+        }, 5000);
         loadSave();
         st.wx = pickWx(true);
         build();
         auto();
         startRoomTimer();
         startWxTimer();
+        syncSceneActivity();
         tasks();
         carePaint();
         const api = {
-            triggerBearAction, runLocalAction, createBearPoseEngine: createBearfriendHomeEngine,
+            triggerBearAction, runLocalAction, shootingStar, createBearPoseEngine: createBearfriendHomeEngine,
             setScene: (r, t, w) => {
                 st.room = r;
                 st.time = t;

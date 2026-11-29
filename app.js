@@ -266,9 +266,6 @@ function setUser(u) {
 }
 
 async function refresh() {
-  const appRoot = $('#app');
-  appRoot?.classList.add('app-refreshing');
-  appRoot?.setAttribute('aria-busy', 'true');
   try {
     const results = await Promise.all([
       api('/me'),
@@ -319,8 +316,8 @@ async function refresh() {
       if (profile) showFriendProfile(profile);
     }
   } finally {
-    appRoot?.classList.remove('app-refreshing');
-    appRoot?.removeAttribute('aria-busy');
+    // Background reconciliation must not display a refresh overlay or alter
+    // the mounted app's visual state.
   }
 }
 
@@ -1043,9 +1040,42 @@ function achievementGardenMarkup(items) {
     </section>`;
 }
 
+function refreshHomeCounters() {
+  const visibleFeed = feed.filter(item =>
+    !pendingDeleteTimers.has(String(item.id)) &&
+    !(item.kind === 'note' && hiddenNoteIds.has(String(item.id)))
+  );
+  const notes = visibleFeed.filter(item => item.kind === 'note');
+  const photos = visibleFeed.filter(item => item.kind === 'photo');
+  const songs = visibleFeed.filter(item => item.kind === 'song');
+
+  const memoryCount = $('#content .toolbar > span');
+  if (memoryCount) memoryCount.textContent = visibleFeed.length + ' shared memories';
+
+  const updateTileCount = (selector, label, count) => {
+    const tile = $(selector)?.closest('.tile');
+    const countLabel = tile?.querySelector('p');
+    if (countLabel) countLabel.textContent = count + ' ' + label;
+  };
+  updateTileCount('#content .happy-note-thumbnail', 'saved notes', notes.length);
+  updateTileCount('#content .happy-photo-thumbnail', 'shared photos', photos.length);
+  updateTileCount('#content .happy-music-thumbnail', 'shared songs', songs.length);
+}
+
 function render(options = {}) {
   const c = $('#content');
   if (!c) return;
+  // Background refreshes and Realtime events frequently call render() only
+  // to reconcile feed counters. Replacing #content here destroys the mounted
+  // Bearfriend scene and restarts its animations, producing visible flashes.
+  // Keep Home mounted for the same signed-in user and patch only its counters.
+  const currentUserId = String(me?.id || '');
+  if (page === 'home' &&
+      c.querySelector('#coupleBearGame') &&
+      c.dataset.homeRenderedUser === currentUserId) {
+    refreshHomeCounters();
+    return;
+  }
   if (page !== 'home') destroyBearPoseEngine();
   if (sb && me) startBearRealtime();
 
@@ -1199,12 +1229,10 @@ function closeMemoryActions() {
 function showMessageActions(id, bubbleElement, photoTarget = false) {
   hideMessageActions();
   const memory = feed.find(m => String(m.id) === String(id));
-  if ((!memory && !photoTarget) || !bubbleElement) return;
+  if (!memory || !bubbleElement) return;
 
   activeMessageActionsId = String(id);
-  const ownsMessage = memory
-    ? String(memory.author?.id || memory.owner_id || '') === String(me?.id || '')
-    : !!bubbleElement.closest('.chat-message.is-mine');
+  const ownsMessage = String(memory.author?.id || memory.owner_id || '') === String(me?.id || '');
   const popup = document.createElement('div');
   popup.className = 'chat-actions-popup' + (photoTarget ? ' is-photo-actions' : '');
   popup.setAttribute('role', 'toolbar');
@@ -2706,7 +2734,7 @@ document.addEventListener('click', e => {
   }
 
   // Dismiss message actions popup if clicking outside
-  if (!e.target.closest('.chat-actions-popup, .chat-bubble, .chat-message, .chat-message-photo, .chat-message-photos')) {
+  if (!e.target.closest('.chat-actions-popup') && !e.target.closest('.chat-bubble')) {
     hideMessageActions();
   }
 
@@ -3828,7 +3856,7 @@ document.addEventListener('input', event => {
   const nextHeight = Math.min(Math.max(contentHeight, 50), 116);
   field.style.height = nextHeight + 'px';
   // Keep the textarea's lower edge anchored; added height grows upward.
-  // Never translate the field: that would move its bottom edge and shift the bar.
+  // Never translate the field: that would move its bottom edge and shift the bar. 
   field.style.removeProperty('transform');
   field.style.overflowY = contentHeight > 116 ? 'auto' : 'hidden';
   syncChatComposerState(field);
