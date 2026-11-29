@@ -1,4 +1,4 @@
-const CACHE_NAME = "cute-bunny-shell-v404";
+const CACHE_NAME = "cute-bunny-shell-v405";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -9,9 +9,9 @@ const APP_ASSETS = [
   "./swipe-gestures.js?v=20261121-2",
   "./app.js?v=42",
   "./bear-pose-engine.js?v=20261128",
-  "./bearfriend-home.js?v=20261128",
-  "./bearfriend-home-view.js?v=20261128",
-  "./bearfriend-home.css?v=20261128",
+  "./bearfriend-home.js?v=20261129-scene-lifecycle-2",
+  "./bearfriend-home-view.js?v=20261129-scene-lifecycle-2",
+  "./bearfriend-home.css?v=20261129-scene-lifecycle-2",
   "./bearfriend-home-controls.css?v=20261128",
   "./src/core/dom.js",
   "./src/services/supabase-client.js",

@@ -23,6 +23,10 @@
         const setInterval = (f, t) => { const id = window.setInterval(f, t); _ints.push(id); return id; };
         const addEventListener = (t, f, o) => { window.addEventListener(t, f, o); _lis.push([t, f, o]); };
         const requestAnimationFrame = f => _dead ? 0 : window.requestAnimationFrame(f);
+        let _vis = true;
+        const _obs = [];
+        const sceneActive = () => !_dead && !document.hidden && ROOT.isConnected &&
+            _vis && !!ROOT.getClientRects().length && !ROOT.closest('.hidden,[hidden]');
 
 // ------------------------------------------------------------
 // Setup: DOM helpers, state, seasons
@@ -65,12 +69,13 @@
 // Time of day, sky and scenery helpers
 // ------------------------------------------------------------
 
-        const phase = () => {
-            if (st.time !== 'auto')
-                return st.time;
+        const AUTO_TIMES = ['morning', 'afternoon', 'evening', 'night'];
+        const clockPhase = () => {
             const h = new Date().getHours();
             return h >= 6 && h < 11 ? 'morning' : h >= 11 && h < 17 ? 'afternoon' : h >= 17 && h < 20 ? 'evening' : 'night';
         };
+        let autoTimeIndex = Math.max(0, AUTO_TIMES.indexOf(clockPhase()));
+        const phase = () => st.time === 'auto' ? AUTO_TIMES[autoTimeIndex] : st.time;
         const SKY = {
             morning: ['#ffc79a', '#fff0dc'], afternoon: ['#ffd9a6', '#fff4e2'], evening: ['#ef7d5c', '#fbc78e'], night: ['#2b2050', '#5b4780']
         };
@@ -1027,7 +1032,7 @@
         };
 
         function tone(f, d, v, g) {
-            if (!st.snd)
+            if (!st.snd || !sceneActive())
                 return;
             const c = A(), t = c.currentTime, o = c.createOscillator(), n = c.createGain();
             o.frequency.setValueAtTime(f, t);
@@ -1043,6 +1048,7 @@
         }
 
         function wind(fr, v, d) {
+            if (!st.snd || !sceneActive()) return;
             const c = A(), s = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
             s.buffer = nb;
             f.type = fr > 800 ? 'bandpass' : 'lowpass';
@@ -1057,9 +1063,12 @@
 
         function amb() {
             clearInterval(amT);
-            if (!st.snd)
+            if (!st.snd || !sceneActive()) {
+                stopRain();
                 return;
+            }
             amT = setInterval(() => {
+                if (!sceneActive()) return;
                 const p = phase();
                 if (st.wx === 'rain') {
                     // Soft, low-volume rain texture rather than a sharp hiss.
@@ -1190,7 +1199,10 @@
 
         function startRoomTimer() {
             clearInterval(roomT);
-            roomT = setInterval(() => goRoom(ROOMS[(ROOMS.indexOf(st.room) + 1) % ROOMS.length]), 5 * 60e3);
+            roomT = setInterval(() => {
+                if (!sceneActive()) return;
+                goRoom(ROOMS[(ROOMS.indexOf(st.room) + 1) % ROOMS.length]);
+            }, 6 * 60e3);
         }
 
         function pickWx(init) {
@@ -1209,8 +1221,10 @@
         function startWxTimer() {
             clearInterval(wxT);
             wxT = setInterval(() => {
+                if (!sceneActive()) return;
                 st.wx = pickWx();
                 env();
+                amb();
                 pop(WN[st.wx], 300, 150);
             }, 3 * 60e3);
         }
@@ -1223,9 +1237,35 @@
             triggerBearAction(['pet', 'hug', 'tummy', 'dance', 'kiss'][Math.floor(Math.random() * 5)], { by: +g.id[1] });
         };
         engine.setSound(false);
-        addEventListener('pointerdown', () => {
+        function syncSceneActivity() {
+            const active = sceneActive();
+            engine.setPaused && engine.setPaused(!active);
+            if (active) {
+                if (st.snd) amb();
+            } else {
+                clearInterval(amT);
+                stopRain();
+                if (ac && ac.state === 'running') ac.suspend().catch(() => {});
+            }
+        }
+        if (window.IntersectionObserver) {
+            const io = new IntersectionObserver(es => {
+                _vis = es[es.length - 1].isIntersecting;
+                syncSceneActivity();
+            }, { threshold: 0.01 });
+            io.observe($('#scene'));
+            _obs.push(io);
+        } else {
+            _vis = !!ROOT.getClientRects().length;
+        }
+        const onVis = syncSceneActivity;
+        document.addEventListener('visibilitychange', onVis);
+        _obs.push({ disconnect: () => document.removeEventListener('visibilitychange', onVis) });
+        ROOT.addEventListener('pointerdown', () => {
+            if (!sceneActive()) return;
             st.snd = true;
             engine.setSound(true);
+            amb();
         }, { once: true, capture: true });
         for (const n of [...$('#bsvg').children]) {
             if (n.id === 'bears')
@@ -1296,6 +1336,7 @@
         }, 1000);
         let lastPh = phase();
         setInterval(() => {
+            if (!sceneActive()) return;
             const p = phase();
             if (p !== lastPh) {
                 lastPh = p;
@@ -1320,12 +1361,21 @@
             }
         });
         setInterval(() => {
-            sOff++;
-            st.wx = pickWx(true);
+            if (!sceneActive()) return;
+            sOff = (sOff + 1) % 4;
             build();
             auto();
+            amb();
             pop(SN[seasonOf()], 300, 150);
         }, 6 * 60e3);
+        setInterval(() => {
+            if (!sceneActive() || st.time !== 'auto') return;
+            autoTimeIndex = (autoTimeIndex + 1) % AUTO_TIMES.length;
+            lastPh = phase();
+            env();
+            auto();
+            pop(({ morning: '🌅 Morning', afternoon: '☀️ Afternoon', evening: '🌇 Evening', night: '🌙 Night' })[phase()], 300, 150);
+        }, 4 * 60e3);
         loadSave();
         st.wx = pickWx(true);
         build();
@@ -1340,14 +1390,19 @@
                 st.room = r;
                 st.time = t;
                 st.wx = w;
+                if (t === 'auto') autoTimeIndex = Math.max(0, AUTO_TIMES.indexOf(clockPhase()));
                 build();
                 auto();
+                amb();
             }
         };
         api.destroy = () => {
             _dead = true;
             _ints.forEach(id => window.clearInterval(id));
             _lis.forEach(([t, f, o]) => window.removeEventListener(t, f, o));
+            clearInterval(amT);
+            stopRain();
+            _obs.forEach(o => o.disconnect());
             try { engine && engine.destroy && engine.destroy(); } catch (e) { }
             delete ROOT.__bfh;
         };
