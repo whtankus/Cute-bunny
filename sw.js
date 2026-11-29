@@ -1,4 +1,4 @@
-const CACHE_NAME = "cute-bunny-shell-v405";
+const CACHE_NAME = "cute-bunny-shell-v415";
 const APP_ASSETS = [
   "./",
   "./index.html",
@@ -8,11 +8,11 @@ const APP_ASSETS = [
   "./swipe-gestures.css?v=20261121-2",
   "./swipe-gestures.js?v=20261121-2",
   "./app.js?v=42",
-  "./bear-pose-engine.js?v=20261128",
+  "./bear-pose-engine.js?v=20261129-selector-fix-1",
   "./bearfriend-home.js?v=20261129-scene-lifecycle-2",
   "./bearfriend-home-view.js?v=20261129-scene-lifecycle-2",
   "./bearfriend-home.css?v=20261129-scene-lifecycle-2",
-  "./bearfriend-home-controls.css?v=20261128",
+  "./bearfriend-home-controls.css?v=20261129-selector-fix-1",
   "./src/core/dom.js",
   "./src/services/supabase-client.js",
   "./src/services/media-optimizer.js",
@@ -25,7 +25,7 @@ const APP_ASSETS = [
   "./src/features/friends/friends.js",
   "./src/features/notifications/notifications.js",
   "./src/features/profile/profile.js",
-  "./src/features/streak/streak.js",
+  "./src/features/streak/streak.js?v=petal-claims-20261129-1",
   "./src/styles/tokens.css",
   "./src/styles/features/base-home.css",
   "./src/styles/features/base-photos.css",
@@ -106,7 +106,6 @@ self.addEventListener("install", event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
     await cache.addAll(APP_ASSETS);
-    await self.skipWaiting();
   })());
 });
 
@@ -118,7 +117,6 @@ self.addEventListener("activate", event => {
         .filter(key => key.startsWith("cute-bunny-shell-") && key !== CACHE_NAME)
         .map(key => caches.delete(key))
     );
-    await self.clients.claim();
   })());
 });
 

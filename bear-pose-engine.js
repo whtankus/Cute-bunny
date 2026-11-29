@@ -1,6 +1,6 @@
 /* bear-pose-engine.js
    createBearfriendHomeEngine(svg): the Bearfriend home pose engine. Named differently from app.js's createBearPoseEngine so the two never clash.
-   Returns { play(action, by), setSound(bool), destroy() }.
+   Returns { play(action, by), setSound(bool), setPaused(bool), destroy() }.
    Actions: hug, kiss, flykiss, slap, hands, feed, sleep, dance, pet, tummy, idle (+ peekaboo, bump). */
 
 function createBearfriendHomeEngine(svg) {
@@ -584,7 +584,7 @@ ${eye("l")}${eye("r")}</g></g></g>`;
             }, END[a] * 1000);
     }
     const blink = [{ n: 1.5, u: 0 }, { n: 3, u: 0 }];
-    let last = performance.now();
+    let last = performance.now(), paused = false;
     const setT = (id, v) => $B(id).setAttribute("transform", v);
 
     function drawArm(b, n, s, a1, a2) {
@@ -600,6 +600,11 @@ ${eye("l")}${eye("r")}</g></g></g>`;
     function frame(now) {
         if (!active || !svg.isConnected)
             return;
+        if (paused) {
+            last = now;
+            rafId = requestAnimationFrame(frame);
+            return;
+        }
         const dt = Math.min(.05, (now - last) / 1e3);
         last = now;
         const t = (now - t0) / 1e3, ts = now / 1e3, k = 1 - Math.exp(-dt * rate);
@@ -720,6 +725,7 @@ ${eye("l")}${eye("r")}</g></g></g>`;
                 start(action, by === 1 ? 1 : 0);
         },
         setSound,
+        setPaused(v) { paused = !!v; },
         destroy
     };
 }

@@ -17,10 +17,59 @@
 
 .bfh-scene {
   position: relative;
-  aspect-ratio: 420/270;
+  width: 100%;
+  /* Taller frame: the scene reshapes itself to whatever box this ends up as (see applyView in the JS). */
+  aspect-ratio: 420/330;
+  max-height: calc(100svh - 150px);
+  min-height: 240px;
   border-radius: 22px;
   overflow: hidden;
   border: 1px solid var(--bfh-line,#f0c9a6);
+  isolation: isolate;
+  contain: layout paint;
+  touch-action: pan-y;
+  container-type: size;
+}
+
+@media (max-width: 520px) {
+  .bfh-scene {
+    aspect-ratio: 420/335;
+    border-radius: 18px;
+  }
+}
+
+@media (min-width: 521px) and (max-width: 899px) {
+  .bfh-scene {
+    aspect-ratio: 420/330;
+  }
+}
+
+@media (min-width: 900px) {
+  .bfh-scene {
+    aspect-ratio: 420/310;
+    max-height: calc(100svh - 120px);
+  }
+}
+
+/* Crisper vector edges and GPU layers for the two animated SVG layers. */
+.bfh-scene svg {
+  shape-rendering: geometricPrecision;
+  text-rendering: geometricPrecision;
+}
+
+.bfh-scene #bsvg,
+.bfh-scene #fg {
+  will-change: transform;
+  transform: translateZ(0);
+}
+
+.bfh-scene #wx {
+  will-change: contents;
+}
+
+/* Neutral soft lighting (no warm cast): light falls from above, floor edge settles slightly darker. */
+.bfh-scene::after {
+  content: none;
 }
 
 .bfh-scene>* {
@@ -39,7 +88,7 @@
 }
 
 .bfh-scene #tint {
-  transition: background 1.2s;
+  display: none;
 }
 
 .bfh-scene .pop {
@@ -48,7 +97,7 @@
   width: auto;
   height: auto;
   transform: translate(-50%,-50%);
-  font-size: 15px;
+  font-size: clamp(14px, 3.8cqw, 20px);
   font-weight: 800;
   color: #d9588a;
   white-space: nowrap;
@@ -66,7 +115,7 @@
   }
   100% {
     opacity: 0;
-    translate: 0 -46px;
+    translate: 0 -56px;
   }
 }
 
@@ -251,12 +300,22 @@
   }
 }
 
-.bfh-scene .obj[data-o=mobile] .ig {
+.bfh-scene .obj[data-o=mobile] .ig,
+.bfh-scene .obj[data-o=pframe] .ig,
+.bfh-scene .obj[data-o=bframe] .ig {
   transform-origin: 50% 0;
 }
 
 .bfh-scene .obj {
   -webkit-tap-highlight-color: transparent;
+  pointer-events: all;
+  touch-action: manipulation;
+  cursor: pointer;
+}
+
+.bfh-scene .obj-hit-area {
+  fill: transparent;
+  pointer-events: all;
 }
 
 .bfh-scene .twk {
@@ -320,7 +379,146 @@
     translate: 4px -18px;
   }
 }
-/* Explicit SVG hit targets for Bearfriend props and garden plots. */
-.bfh-scene #bg{pointer-events:auto;touch-action:manipulation}
-.bfh-scene #bg .obj,.bfh-scene #bg .plot,.bfh-scene #bg #gift{pointer-events:all;cursor:pointer;touch-action:manipulation}
-.bfh-scene #bg .obj>rect[fill="transparent"],.bfh-scene #bg .plot ellipse[fill="transparent"]{pointer-events:all}
+
+/* Shooting star (balcony/garden at dusk and night): tap it to make a wish. */
+.bfh-scene .shoot {
+  position: absolute;
+  inset: auto;
+  width: 64px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(270deg, rgba(255,255,255,0), #fff);
+  box-shadow: 0 0 8px 2px rgba(255,255,255,.7);
+  pointer-events: auto;
+  cursor: pointer;
+  opacity: 0;
+  animation: bfh-shoot 1.6s ease-in forwards;
+}
+
+.bfh-scene .shoot::before {
+  content: "";
+  position: absolute;
+  inset: -16px -6px;
+}
+
+@keyframes bfh-shoot {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(-29deg);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-200px, 112px) rotate(-29deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bfh-scene .shoot {
+    animation-duration: 3s;
+  }
+}
+
+/* Cozy details */
+.bfh-scene .steam {
+  transform-box: fill-box;
+  animation: bfh-steam 2.8s ease-in-out infinite;
+  opacity: 0;
+}
+
+@keyframes bfh-steam {
+  0% {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  35% {
+    opacity: .75;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-9px);
+  }
+}
+
+.bfh-scene .obj[data-o=mug] .ig {
+  transform-origin: 50% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bfh-scene .steam {
+    animation: none;
+    opacity: .5;
+  }
+}
+
+/* Lively sky: drifting clouds and passing birds, only on clear days */
+.bfh-scene[data-phase=night] .wlife,
+.bfh-scene[data-wx=rain] .wlife,
+.bfh-scene[data-wx=snow] .wlife {
+  display: none;
+}
+
+.bfh-scene .dcl {
+  animation: bfh-drift 50s linear infinite;
+}
+
+@keyframes bfh-drift {
+  from {
+    transform: translateX(-50px);
+  }
+  to {
+    transform: translateX(var(--dx));
+  }
+}
+
+.bfh-scene .brd {
+  animation: bfh-bird 17s linear infinite;
+}
+
+@keyframes bfh-bird {
+  0% {
+    transform: translate(-20px, 0);
+  }
+  55% {
+    transform: translate(var(--dx), -8px);
+  }
+  100% {
+    transform: translate(var(--dx), -8px);
+  }
+}
+
+.bfh-scene .flp {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: bfh-flp .5s ease-in-out infinite;
+}
+
+@keyframes bfh-flp {
+  50% {
+    transform: scaleY(-.7);
+  }
+}
+
+/* Plant leaves sway gently */
+.bfh-scene .sway {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: bfh-sway 5s ease-in-out infinite;
+}
+
+@keyframes bfh-sway {
+  50% {
+    transform: rotate(2.4deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bfh-scene .dcl,
+  .bfh-scene .brd,
+  .bfh-scene .flp,
+  .bfh-scene .sway {
+    animation: none;
+  }
+}

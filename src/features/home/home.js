@@ -32,7 +32,6 @@ function getCuteBunnySeason(date = new Date()) {
 }
 
 function renderHomePage(c, visibleFeed, notes, pics, songs) {
-    destroyBearPoseEngine();
     document.body.dataset.season = getCuteBunnySeason().id;
     c.innerHTML = `
       <div class="hero home-hero">
@@ -76,6 +75,7 @@ function renderHomePage(c, visibleFeed, notes, pics, songs) {
         </div>
       </section>
     `;
+    c.dataset.homeRenderedUser = String(me?.id || '');
     const bearfriendMount = c.querySelector('#bearfriendHomeMount');
     if (window.BearfriendHomeView && bearfriendMount) window.BearfriendHomeView.render(bearfriendMount);
     else initBearPoseEngine();

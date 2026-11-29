@@ -37,7 +37,7 @@
   <link rel="stylesheet" href="button-interactions.css?v=nav-3d-depth-20261118">
   <link rel="stylesheet" href="swipe-gestures.css?v=20261121-2">
   <link rel="stylesheet" href="bearfriend-home.css?v=20261129-scene-lifecycle-2">
-  <link rel="stylesheet" href="bearfriend-home-controls.css?v=20261128">
+  <link rel="stylesheet" href="bearfriend-home-controls.css?v=20261129-selector-fix-1">
 </head>
 <body class="is-restoring">
   <svg class="cb-icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
@@ -349,7 +349,7 @@
   <script src="src/services/supabase-client.js"></script>
   <script src="src/services/media-optimizer.js"></script>
   <script src="src/services/api.js"></script>
-  <script src="bear-pose-engine.js?v=20261128"></script>
+  <script src="bear-pose-engine.js?v=20261129-selector-fix-1"></script>
   <script src="bearfriend-home.js?v=20261129-scene-lifecycle-2"></script>
   <script src="bearfriend-home-view.js?v=20261129-scene-lifecycle-2"></script>
   <script src="src/features/home/home.js?v=seasonal-home-20261127"></script>
@@ -359,7 +359,7 @@
   <script src="src/features/friends/friends.js"></script>
   <script src="src/features/notifications/notifications.js"></script>
   <script src="src/features/profile/profile.js"></script>
-  <script src="src/features/streak/streak.js?v=living-garden-20261127"></script>
+  <script src="src/features/streak/streak.js?v=kindness-ist-20261129-1"></script>
   <script src="app.js?v=42"></script>
   <script src="src/features/notes/chat-events.js"></script>
   <link rel="stylesheet" href="bear-hugs-progression.css?v=bearfriend-name-only-20261127">
@@ -385,36 +385,29 @@
 </script>
   <script>
     if (!window.Capacitor?.isNativePlatform?.() && "serviceWorker" in navigator) {
-      let reloadingForWorkerUpdate = false;
-
-      navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (reloadingForWorkerUpdate) return;
-        reloadingForWorkerUpdate = true;
-        window.location.reload();
-      });
-
+      // Register/update the worker without ever forcing the current document
+      // to reload. A newly installed worker waits until the old app session
+      // is closed; the next normal launch receives the updated app shell.
       window.addEventListener("load", async () => {
         try {
-          const registration = await navigator.serviceWorker.register("./sw.js?v=201", {
+          const registration = await navigator.serviceWorker.register("./sw.js?v=20261129-stable-session", {
             scope: "./",
             updateViaCache: "none"
           });
           await registration.update();
 
-          // Installed PWAs may stay open for long periods. Recheck for updates
-          // whenever the app returns to the foreground.
-          document.addEventListener("visibilitychange", () => {
-            if (document.visibilityState === "visible") {
-              registration.update().catch(error => {
-                console.warn("Cute Bunny update check failed.", error);
-              });
-            }
-          });
-          window.addEventListener("focus", () => {
+          // Avoid repeated update checks during animation-heavy foreground
+          // activity. Check at most once every six hours per open session.
+          let lastUpdateCheck = Date.now();
+          const checkForUpdate = () => {
+            if (document.visibilityState !== "visible" || Date.now() - lastUpdateCheck < 6 * 60 * 60 * 1000) return;
+            lastUpdateCheck = Date.now();
             registration.update().catch(error => {
               console.warn("Cute Bunny update check failed.", error);
             });
-          });
+          };
+          document.addEventListener("visibilitychange", checkForUpdate);
+          window.addEventListener("focus", checkForUpdate);
         } catch (error) {
           console.warn("Cute Bunny offline support could not start.", error);
         }

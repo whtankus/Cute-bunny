@@ -280,22 +280,49 @@ function petalRewardBalance(rewards = readPetalRewards()) {
  return Math.max(0,Math.trunc(Number(cloudPetalPoints)||0)+pending);
 }
 
+function readPetalRewardClaims() {
+ try {
+  const saved=JSON.parse(localStorage.getItem(streakStorageKey('petal-reward-claims'))||'[]');
+  return new Set(Array.isArray(saved)?saved.filter(key=>typeof key==='string'&&key.length<=200):[]);
+ } catch { return new Set(); }
+}
+
+function savePetalRewardClaim(key) {
+ const claims=readPetalRewardClaims();
+ claims.add(String(key));
+ try {
+  // Keep a bounded local receipt history; current and recent reward keys remain visible as claimed.
+  const values=[...claims].slice(-500);
+  localStorage.setItem(streakStorageKey('petal-reward-claims'),JSON.stringify(values));
+  return true;
+ } catch { return false; }
+}
+
 async function syncPetalPointsToCloud() {
  if(!sb||!me?.id)return false;
  if(petalPointsSyncInFlight)return petalPointsSyncInFlight;
  const userId=String(me.id);
  petalPointsSyncInFlight=(async()=>{
-  const pending=readPetalRewards();
-  for(const [key,rawAmount] of Object.entries(pending)){
-   const amount=Math.trunc(Number(rawAmount)); if(!key||!Number.isFinite(amount)||amount<1)continue;
+  // Re-read after every grant so rewards earned while a sync is in progress
+  // are included in this same pass instead of being stranded until next login.
+  while(String(me?.id||'')===userId){
+   const pending=readPetalRewards();
+   const entry=Object.entries(pending).find(([key,raw])=>key&&Number.isFinite(Number(raw))&&Math.trunc(Number(raw))>=1);
+   if(!entry)break;
+   const [key,rawAmount]=entry;
+   const amount=Math.trunc(Number(rawAmount));
    const {data,error}=await sb.rpc('grant_petal_points',{p_grant_key:String(key),p_amount:amount});
    if(error)throw error;
    if(String(me?.id||'')!==userId)return false;
    if(data&&Number.isFinite(Number(data.petal_points)))cloudPetalPoints=Math.max(0,Number(data.petal_points));
    const latest=readPetalRewards();
-   if(Number(latest[key])===Number(rawAmount)){delete latest[key];try{localStorage.setItem(streakStorageKey('petal-rewards'),JSON.stringify(latest));}catch{return false;}}
+   if(Number(latest[key])===Number(rawAmount)){
+    delete latest[key];
+    try{localStorage.setItem(streakStorageKey('petal-rewards'),JSON.stringify(latest));}
+    catch{return false;}
+   }
   }
-  return true;
+  return String(me?.id||'')===userId;
  })();
  try{return await petalPointsSyncInFlight;}
  catch(error){console.warn('Petal Points sync failed; pending rewards were retained:',error?.message||error);return false;}
@@ -306,10 +333,19 @@ function awardPetalReward(key,amount,sync=true){
  if(!me||!key)return false;
  const rewardAmount=Math.trunc(Number(amount));
  if(!Number.isFinite(rewardAmount)||rewardAmount<1||rewardAmount>1000)return false;
- const rewards=readPetalRewards();if(Object.prototype.hasOwnProperty.call(rewards,key))return false;
+ const rewards=readPetalRewards();
+ const claims=readPetalRewardClaims();
+ if(Object.prototype.hasOwnProperty.call(rewards,key)||claims.has(String(key)))return false;
  rewards[key]=rewardAmount;
- try{localStorage.setItem(streakStorageKey('petal-rewards'),JSON.stringify(rewards));}catch{return false;}
- if(sync)void syncPetalPointsToCloud();return true;
+ try{localStorage.setItem(streakStorageKey('petal-rewards'),JSON.stringify(rewards));}
+ catch{return false;}
+ if(!savePetalRewardClaim(key)){
+  delete rewards[key];
+  try{localStorage.setItem(streakStorageKey('petal-rewards'),JSON.stringify(rewards));}catch{}
+  return false;
+ }
+ if(sync)void syncPetalPointsToCloud();
+ return true;
 }
 
 function readGardenCollection() {
@@ -591,24 +627,39 @@ function getWeeklyBloomProgress(todayKey) {
 }
 
 function claimWeeklyBloomReward(days, todayKey) {
+  if (![3,5,7].includes(days)) return;
   const progress = getWeeklyBloomProgress(todayKey);
   if (progress.completedDays.length < days) { toast('Complete ' + days + ' daily quest sets to unlock this weekly bloom.'); return; }
   const rewardKey = 'weekly:' + progress.monday + ':' + days;
-  if (awardPetalReward(rewardKey, days === 3 ? 30 : days === 5 ? 50 : 100)) toast('Weekly Bloom reward collected! ✿');
-  else toast('This weekly reward has already been collected.');
+  if (readPetalRewardClaims().has(rewardKey)) {
+    toast('This weekly reward has already been collected.');
+    renderStreakPage();
+    return;
+  }
+  if (awardPetalReward(rewardKey, days === 3 ? 30 : days === 5 ? 50 : 100)) {
+    toast('Weekly Bloom reward collected! ✿');
+  } else {
+    toast('This weekly reward could not be recorded. Please try again.');
+  }
   renderStreakPage();
 }
 
 function claimDailyPetalChest() {
   if (!me) return;
   const dateKey = streakDateInTimeZone(normalizeStreakTimeZone(me.streak_timezone || getBrowserStreakTimeZone()));
+  const rewardKey = 'chest:' + dateKey;
   const state = readStreakDailyQuests(dateKey);
   if (!getDailyQuestRotation(dateKey).every(quest => quest.done(state))) {
     toast('Complete all three daily quests to open your reward chest.');
     return;
   }
-  if (awardPetalReward('chest:' + dateKey, 25)) toast('Your daily chest opened! +25 Petal Points ✿');
-  else toast('Today’s reward chest has already been claimed.');
+  if (readPetalRewardClaims().has(rewardKey)) {
+    toast('Today’s reward chest has already been claimed.');
+    if (page === 'streak') renderStreakPage();
+    return;
+  }
+  if (awardPetalReward(rewardKey, 25)) toast('Your daily chest opened! +25 Petal Points ✿');
+  else toast('Your reward could not be recorded. Please try again.');
   if (page === 'streak') renderStreakPage();
 }
 
@@ -1051,6 +1102,7 @@ async function loadKindnessEventStatus() {
   const {data,error}=await sb.rpc('get_kindness_event_status');if(error)throw error;
   if(String(me?.id||'')!==userId)return null;
   kindnessEventStatus=data&&typeof data==='object'?data:null;kindnessEventStatusUserId=userId;
+  if(typeof syncKindnessHourNotification==='function')syncKindnessHourNotification(kindnessEventStatus);
   const {data:garden,error:gardenError}=await sb.from('profile_garden_collections').select('petal_points').eq('user_id',userId).maybeSingle();
   if(!gardenError&&String(me?.id||'')===userId&&garden)cloudPetalPoints=Math.max(0,Number(garden.petal_points)||0);
   if(page==='streak')renderStreakPage();else if(page==='home')render();
@@ -1086,14 +1138,14 @@ async function claimKindnessEventReward() {
 function renderKindnessEventMarkup() {
  const status=kindnessEventStatusUserId===String(me?.id||'')?kindnessEventStatus:null;
  if(!status||status.show_poster!==true)return '';
- const friendTimes=(Array.isArray(friends)?friends:[]).filter(friend=>friend&&friend.id&&friend.streak_timezone).slice(0,6).map(friend=>'<span class="sg-kindness-friend-time"><b>'+esc(friend.displayName||friend.display_name||friend.username||'Friend')+'</b><small>11:00 PM · '+esc(friend.streak_timezone)+'</small></span>').join('');
- const active=status.state==='active',count=Math.max(0,Number(status.bubble_count)||0);
- const timeZone=status.timezone||'Local timezone';
- const detail=active?count+' petals collected so far. Completed petals are added to your permanent balance after midnight.':'Your next kindness hour begins at 11 PM in your local timezone.';
+ const localTime=value=>{const date=value?new Date(value):null;return date&&!Number.isNaN(date.getTime())?new Intl.DateTimeFormat(undefined,{hour:'numeric',minute:'2-digit'}).format(date):'';};
+ const startTime=localTime(status.starts_at),endTime=localTime(status.ends_at);
+ const localWindow=startTime&&endTime?startTime+' – '+endTime:'11:00 PM – 12:00 AM';
+ const count=Math.max(0,Number(status.bubble_count)||0);
  return '<section class="sg-kindness-event" aria-label="Kindness Hour">'+
- '<div class="sg-kindness-event-sparkle sg-kindness-sparkle-one" aria-hidden="true">✦</div><div class="sg-kindness-event-sparkle sg-kindness-sparkle-two" aria-hidden="true">✧</div>'+
- '<div class="sg-kindness-event-heading"><span class="sg-kindness-heart" aria-hidden="true">♡</span><div class="sg-kindness-title-wrap"><span class="sg-kindness-eyebrow">SUNDAY &amp; WEDNESDAY</span><h3>Kindness Hour</h3><span class="sg-kindness-subtitle">A little love goes a long way</span></div><span class="sg-kindness-phase'+(active?' is-live':'')+'">'+(active?'LIVE NOW':'NEXT SESSION')+'</span></div>'+
- '<div class="sg-kindness-timebar"><span class="sg-kindness-clock" aria-hidden="true">◷</span><span class="sg-kindness-time-label">YOUR LOCAL TIME</span><strong>11:00 PM – 12:00 AM</strong><span class="sg-kindness-timezone">'+esc(timeZone)+'</span></div>'+(friendTimes?'<div class="sg-kindness-friend-times"><span>FRIENDS’ LOCAL SCHEDULES</span>'+friendTimes+'</div>':'')+'<div class="sg-kindness-event-body"><div class="sg-kindness-copy"><p>Every chat bubble you send or receive during the hour earns <strong>1 Petal Point</strong>.</p><small>'+esc(detail)+'</small></div><div class="sg-kindness-reward"><span class="sg-kindness-petal-count">'+count+'</span><span class="sg-kindness-petal-label">PETALS THIS HOUR</span><span class="sg-kindness-state">'+(active?'Collecting…':'See you tonight ♡')+'</span></div></div></section>';
+  '<div class="sg-kindness-event-heading"><span class="sg-kindness-heart" aria-hidden="true">♡</span><div class="sg-kindness-title-wrap"><span class="sg-kindness-eyebrow">SUNDAY &amp; WEDNESDAY · INDIA TIME</span><h3>Kindness Hour</h3><span class="sg-kindness-subtitle">A little love goes a long way</span></div><span class="sg-kindness-phase is-live">LIVE NOW</span></div>'+
+  '<div class="sg-kindness-timebar"><span class="sg-kindness-clock" aria-hidden="true">◷</span><span class="sg-kindness-time-label">YOUR LOCAL TIME</span><strong>'+esc(localWindow)+'</strong></div>'+
+  '<div class="sg-kindness-event-body"><div class="sg-kindness-copy"><p>Every chat bubble you send or receive earns <strong>1 Petal Point</strong>.</p><small>Your points are added automatically after the hour. No claiming needed.</small></div><div class="sg-kindness-reward"><span class="sg-kindness-petal-count">'+count+'</span><span class="sg-kindness-petal-label">PETALS EARNED</span><span class="sg-kindness-state">Collecting…</span></div></div></section>';
 }
 
 function renderStreakPage() {
@@ -1185,7 +1237,7 @@ function renderStreakPage() {
   });
   const completedQuests = dailyQuestItems.filter(item => item.done).length;
   const petalRewards = readPetalRewards();
-  const chestClaimed = Object.prototype.hasOwnProperty.call(petalRewards, 'chest:' + todayKey);
+  const chestClaimed = readPetalRewardClaims().has('chest:' + todayKey) || Object.prototype.hasOwnProperty.call(petalRewards, 'chest:' + todayKey);
   const petalRewardsMarkup = '<div class="sg-petal-rewards" aria-label="Petal Points rewards">' +
     '<div class="sg-petal-balance"><span class="sg-petal-balance-art">' + gardenIllustration('bloom-5') + '</span><div><b>' + petalRewardBalance(petalRewards) + ' Petal Points</b><small>Earn 10 per daily quest · 25 from the daily chest</small></div></div>' +
     '<button type="button" class="sg-petal-chest' + (completedQuests === 3 && !chestClaimed ? ' is-ready' : chestClaimed ? ' is-claimed' : '') + '" data-claim-petal-chest aria-live="polite" aria-label="' + (chestClaimed ? 'Daily chest collected' : completedQuests === 3 ? 'Daily chest ready to open, plus 25 Petal Points' : 'Daily chest locked until all three quests are complete') + '"' + (completedQuests !== 3 || chestClaimed ? ' disabled' : '') + '>' +
@@ -1205,7 +1257,7 @@ function renderStreakPage() {
   const weeklyMarkup = '<section class="sg-weekly-rewards"><div class="sg-section-heading"><div><h3>Weekly Bloom Rewards</h3><p>Complete daily quests on different days</p></div><span class="sg-goal-count">' + weeklyProgress.completedDays.length + ' / 7 days</span></div><div class="sg-weekly-tier-list">' +
     weeklyTiers.map(tier => {
       const key = 'weekly:' + weeklyProgress.monday + ':' + tier.days;
-      const claimed = Object.prototype.hasOwnProperty.call(petalRewards, key);
+      const claimed = readPetalRewardClaims().has(key) || Object.prototype.hasOwnProperty.call(petalRewards, key);
       const unlocked = weeklyProgress.completedDays.length >= tier.days;
       return '<article class="sg-weekly-tier' + (unlocked ? ' is-unlocked' : '') + '"><span class="sg-weekly-art">' + tier.art + '</span><div><b>' + tier.title + '</b><small>' + tier.days + ' completed days · +' + tier.points + ' petals</small></div><button type="button" data-claim-weekly="' + tier.days + '"' + (!unlocked || claimed ? ' disabled' : '') + '>' + (claimed ? 'Claimed ✓' : unlocked ? 'Collect' : 'Locked') + '</button></article>';
     }).join('') + '</div></section>';

@@ -49,6 +49,12 @@ async function showPhoneNotification(notification) {
   }
 }
 
+function syncKindnessHourNotification(status) {
+  kindnessEventStatus = status || null;
+  updateNotificationBadge();
+  if (!$('#notificationGate')?.classList.contains('hidden')) renderNotifications();
+}
+
 function updateNotificationBadge() {
   const badge = $('#notificationBadge'), count = notificationRows.filter(n => !n.read_at).length;
   badge.textContent = count > 9 ? '9+' : String(count);
@@ -104,6 +110,7 @@ function notificationKindMeta(notification) {
   if (kind === 'photo') return { icon: '▧', label: 'Photo' };
   if (kind === 'song') return { icon: '♫', label: 'Music' };
   if (kind === 'note') return { icon: '✎', label: 'Note' };
+  if (kind === 'kindness') return { icon: '✿', label: 'Kindness Hour' };
   return { icon: '♡', label: 'Activity' };
 }
 
@@ -134,7 +141,12 @@ function renderNotifications() {
   const soundToggle = $('#notifySounds');
   if (soundToggle) soundToggle.checked = localStorage.getItem('cuteBunnyAppSounds') !== 'off';
   const previousScrollTop = list.scrollTop;
-  const visibleRows = notificationRows.filter(notification => !(page === 'notes' && notification.kind === 'note' && !/\bliked your note\b/i.test(String(notification.message || ''))));
+  const kindnessLive = kindnessEventStatus?.state === 'active';
+  const kindnessLocalTime = value => { const date = value ? new Date(value) : null; return date && !Number.isNaN(date.getTime()) ? new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(date) : ''; };
+  const kindnessStart = kindnessLocalTime(kindnessEventStatus?.starts_at), kindnessEnd = kindnessLocalTime(kindnessEventStatus?.ends_at);
+  const kindnessWindow = kindnessStart && kindnessEnd ? kindnessStart + '–' + kindnessEnd + ' your local time' : 'right now';
+  const liveKindnessRow = kindnessLive ? { id: 'kindness-hour-live', kind: 'kindness', message: 'It’s live ' + kindnessWindow + '. Every chat bubble earns 1 Petal Point, added automatically after the hour.', created_at: new Date().toISOString(), read_at: null, synthetic: true } : null;
+  const visibleRows = [...(liveKindnessRow ? [liveKindnessRow] : []), ...notificationRows.filter(notification => !(page === 'notes' && notification.kind === 'note' && !/\bliked your note\b/i.test(String(notification.message || ''))))];
   const groups = new Map();
   visibleRows.forEach(notification => {
     const label = notificationGroupLabel(notification.created_at);
@@ -143,6 +155,14 @@ function renderNotifications() {
   });
   const content = ['Today', 'Yesterday', 'Earlier'].filter(label => groups.has(label)).map(label => {
     const rows = groups.get(label).map(n => {
+      if (n.synthetic && n.kind === 'kindness') return `<div class="notification-row is-unread kindness-live-notification" data-notification-row="kindness-hour-live">
+        <div class="notification-open" aria-label="Kindness Hour is live">
+          <span class="notification-avatar" aria-hidden="true">♡</span>
+          <span class="notification-copy"><b>Kindness Hour is live</b><small>${esc(n.message)}</small><time>${esc(formatMessageTime(n.created_at))}</time></span>
+          <span class="notification-kind" aria-label="Live event">✿</span>
+          <i class="notification-unread-dot" aria-label="Live now"></i>
+        </div>
+      </div>`;
       const actor = Array.isArray(n.actor) ? n.actor[0] : (n.actor || {});
       const unread = !n.read_at;
       const actorName = String(actor.display_name || actor.username || 'Friend');
