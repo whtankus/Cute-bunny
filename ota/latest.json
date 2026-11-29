@@ -1,7 +1,7 @@
 {
   "appId": "com.cutebunny.app",
-  "version": "1.0.235",
-  "url": "https://github.com/whtankus/Cute-bunny/releases/download/ota-v1.0.235/cute-bunny-ota.zip",
-  "checksum": "2e979d1f3cbcc250f1e477e575e08a75bb1127a19fcc100c37407be43aa03a76",
-  "publishedAt": "2026-11-28T14:05:53Z"
+  "version": "1.0.236",
+  "url": "https://github.com/whtankus/Cute-bunny/releases/download/ota-v1.0.236/cute-bunny-ota.zip",
+  "checksum": "20c4d003a288977d8e732345c72b6e1399f83050b85e0c039740f89f1fddba2a",
+  "publishedAt": "2026-11-29T14:23:39Z"
 }
